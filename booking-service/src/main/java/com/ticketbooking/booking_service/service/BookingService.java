@@ -29,6 +29,11 @@ public class BookingService {
     public Booking reserveSeat(SeatLockRequestDto request) {
         SeatDetailsDto seat = catalogClient.getSeat(request.getEventId(), request.getSeatId());
 
+        if (bookingRepository.existsByEventIdAndSeatIdAndStatus(
+                request.getEventId(), request.getSeatId(), BookingStatus.CONFIRMED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Seat is already booked");
+        }
+
         boolean locked = seatLockService.tryLock(
                 request.getEventId(), request.getSeatId(), request.getUserId());
         if (!locked) {
@@ -37,7 +42,6 @@ public class BookingService {
         }
 
         try {
-
             Booking booking = Booking.builder()
                     .eventId(request.getEventId())
                     .seatId(request.getSeatId())
