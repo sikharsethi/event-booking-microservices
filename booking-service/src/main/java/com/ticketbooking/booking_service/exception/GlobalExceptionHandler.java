@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 
@@ -39,5 +40,15 @@ public class GlobalExceptionHandler {
                 LocalDateTime.now()
         );
         return new ResponseEntity<>(error, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponseDto> handleStatus(ResponseStatusException ex) {
+        ErrorResponseDto error = new ErrorResponseDto(
+                ex.getReason(),
+                ex.getStatusCode().value(),
+                LocalDateTime.now()
+        );
+        return new ResponseEntity<>(error, ex.getStatusCode());
     }
 }

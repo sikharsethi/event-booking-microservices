@@ -4,6 +4,7 @@ import com.ticketbooking.booking_service.dto.SeatDetailsDto;
 import com.ticketbooking.booking_service.exception.CatalogUnavailableException;
 import com.ticketbooking.booking_service.exception.SeatNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -29,4 +30,5 @@ public class CatalogClient {
                 "Catalog service is currently unavailable, please try again shortly");
     }
     }
+
 }

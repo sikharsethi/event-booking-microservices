@@ -1,5 +1,6 @@
 package com.ticketbooking.booking_service.controller;
 
+import com.ticketbooking.booking_service.dto.PayBookingRequestDto;
 import com.ticketbooking.booking_service.dto.SeatLockRequestDto;
 import com.ticketbooking.booking_service.model.Booking;
 import com.ticketbooking.booking_service.service.BookingService;
@@ -24,5 +25,13 @@ public class BookingController {
                 "status", booking.getStatus(),
                 "amount", booking.getTotalAmount(),
                 "lockExpirationTime", booking.getLockExpirationTime().toString()));
+    }
+    @PostMapping("/{id}/pay")
+    public ResponseEntity<Map<String, Object>> pay(@PathVariable Long id,
+                                                   @RequestBody PayBookingRequestDto request) {
+        Booking booking = bookingService.pay(id, request.getUserId());
+        return ResponseEntity.ok(Map.of(
+                "bookingId", booking.getId(),
+                "status", booking.getStatus()));
     }
 }

@@ -18,4 +18,11 @@ public class RestClientConfig {
         factory.setReadTimeout(Duration.ofSeconds(3));
         return RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
+    @Bean
+    public RestClient paymentRestClient(@Value("${payment.service.url}") String baseUrl) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(2));
+        factory.setReadTimeout(Duration.ofSeconds(5));
+        return RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+    }
 }

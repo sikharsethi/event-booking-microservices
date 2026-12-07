@@ -1,6 +1,8 @@
 package com.ticketbooking.booking_service.service;
 
 import com.ticketbooking.booking_service.client.CatalogClient;
+import com.ticketbooking.booking_service.dto.PaymentRequestDto;
+import com.ticketbooking.booking_service.dto.PaymentResponseDto;
 import com.ticketbooking.booking_service.dto.SeatDetailsDto;
 import com.ticketbooking.booking_service.dto.SeatLockRequestDto;
 import com.ticketbooking.booking_service.exception.SeatAlreadyLockedException;
@@ -8,10 +10,14 @@ import com.ticketbooking.booking_service.model.Booking;
 import com.ticketbooking.booking_service.model.BookingStatus;
 import com.ticketbooking.booking_service.repository.BookingRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+import com.ticketbooking.booking_service.client.PaymentClient;
 
 import java.time.LocalDateTime;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
@@ -45,6 +51,41 @@ public class BookingService {
             seatLockService.releaseLock(
                     request.getEventId(), request.getSeatId(), request.getUserId());
             throw e;
+        }
+    }
+    private final PaymentClient paymentClient;
+    public Booking pay(Long bookingId, Long userId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Booking " + bookingId + " not found"));
+
+        if (!booking.getUserId().equals(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "This booking does not belong to you");
+        }
+        if (booking.getStatus() != BookingStatus.PENDING
+                || booking.getLockExpirationTime().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Booking is not payable (already processed or expired)");
+        }
+
+        PaymentResponseDto payment = paymentClient.pay(
+                new PaymentRequestDto(booking.getId(), userId, booking.getTotalAmount()));
+
+        if (!"SUCCESS".equals(payment.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    "Payment failed. You can retry until the seat lock expires.");
+        }
+
+        try {
+            booking.setStatus(BookingStatus.CONFIRMED);
+            return bookingRepository.save(booking);
+        } catch (RuntimeException e) {
+            // Money is taken: do NOT release the seat lock.
+            log.error("Payment {} succeeded but booking {} could not be confirmed",
+                    payment.getPaymentId(), bookingId, e);
+            throw new ResponseStatusException(HttpStatus.ACCEPTED,
+                    "Payment received, booking confirmation is in progress");
         }
     }
 }
