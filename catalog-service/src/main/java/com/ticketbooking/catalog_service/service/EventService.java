@@ -112,6 +112,8 @@ public class EventService {
         dto.setSeatNumber(seat.getSeatNumber());
         dto.setStatus(seat.getStatus());
         dto.setTicketPrice(seat.getTicketPrice());
+        dto.setEventName(seat.getEvent().getName());
+        dto.setVenue(seat.getEvent().getVenue());
         return dto;
     }
 }

@@ -10,4 +10,6 @@ public class SeatResponseDto {
     private String seatNumber;
     private SeatStatus status;
     private BigDecimal ticketPrice;
+    private String eventName;
+    private String venue;
 }

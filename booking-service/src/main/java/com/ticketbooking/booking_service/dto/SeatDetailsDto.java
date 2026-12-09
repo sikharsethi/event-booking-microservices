@@ -9,4 +9,6 @@ public class SeatDetailsDto {
     private String seatNumber;
     private String status;
     private BigDecimal ticketPrice;
+    private String eventName;
+    private String venue;
 }

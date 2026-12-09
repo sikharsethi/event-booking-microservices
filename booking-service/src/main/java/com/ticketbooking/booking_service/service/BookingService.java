@@ -48,6 +48,9 @@ public class BookingService {
                     .userId(request.getUserId())
                     .status(BookingStatus.PENDING)
                     .totalAmount(seat.getTicketPrice())
+                    .eventName(seat.getEventName())
+                    .venue(seat.getVenue())
+                    .seatNumber(seat.getSeatNumber())
                     .lockExpirationTime(LocalDateTime.now().plus(SeatLockService.LOCK_TTL))
                     .build();
             return bookingRepository.save(booking);

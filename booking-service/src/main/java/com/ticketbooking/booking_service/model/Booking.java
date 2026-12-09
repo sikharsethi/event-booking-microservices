@@ -44,4 +44,9 @@ public class Booking {
     protected void onCreate() {
         this.bookingTime = LocalDateTime.now();
     }
+    private String eventName;
+
+    private String venue;
+
+    private String seatNumber;
 }
