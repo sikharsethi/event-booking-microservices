@@ -25,6 +25,7 @@ public class BookingService {
     private final CatalogClient catalogClient;
     private final SeatLockService seatLockService;
     private final BookingRepository bookingRepository;
+    private final BookingEventPublisher bookingEventPublisher;
 
     public Booking reserveSeat(SeatLockRequestDto request) {
         SeatDetailsDto seat = catalogClient.getSeat(request.getEventId(), request.getSeatId());
@@ -84,9 +85,10 @@ public class BookingService {
                     "Payment failed. You can retry until the seat lock expires.");
         }
 
+        Booking confirmed;
         try {
             booking.setStatus(BookingStatus.CONFIRMED);
-            return bookingRepository.save(booking);
+            confirmed = bookingRepository.save(booking);
         } catch (RuntimeException e) {
             // Money is taken: do NOT release the seat lock.
             log.error("Payment {} succeeded but booking {} could not be confirmed",
@@ -94,5 +96,8 @@ public class BookingService {
             throw new ResponseStatusException(HttpStatus.ACCEPTED,
                     "Payment received, booking confirmation is in progress");
         }
+
+        bookingEventPublisher.publishConfirmed(confirmed);
+        return confirmed;
     }
 }
