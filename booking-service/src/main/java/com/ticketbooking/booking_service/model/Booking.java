@@ -49,4 +49,6 @@ public class Booking {
     private String venue;
 
     private String seatNumber;
+    @Version
+    private Long version;
 }

@@ -9,6 +9,7 @@ import com.ticketbooking.booking_service.service.BookingEventPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -64,6 +65,10 @@ public class BookingExpiryJob {
                     payment.getPaymentId(), booking.getId());
             booking.setStatus(BookingStatus.CANCELLED);
             bookingRepository.save(booking);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            log.info("Booking {} was changed concurrently, skipping", booking.getId());
+        } catch (Exception e) {
+
         }
     }
 }

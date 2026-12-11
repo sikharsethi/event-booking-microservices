@@ -12,6 +12,7 @@ import com.ticketbooking.booking_service.repository.BookingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import com.ticketbooking.booking_service.client.PaymentClient;
@@ -26,6 +27,16 @@ public class BookingService {
     private final SeatLockService seatLockService;
     private final BookingRepository bookingRepository;
     private final BookingEventPublisher bookingEventPublisher;
+
+    private Booking confirmAfterConflict(Long bookingId) {
+        Booking fresh = bookingRepository.findById(bookingId).orElseThrow();
+        if (fresh.getStatus() == BookingStatus.CONFIRMED) {
+            return fresh;
+        }
+        fresh.setStatus(BookingStatus.CONFIRMED);
+        return bookingRepository.save(fresh);
+    }
+
 
     public Booking reserveSeat(SeatLockRequestDto request) {
         SeatDetailsDto seat = catalogClient.getSeat(request.getEventId(), request.getSeatId());
@@ -61,6 +72,7 @@ public class BookingService {
             throw e;
         }
     }
+
     private final PaymentClient paymentClient;
     public Booking pay(Long bookingId, Long userId) {
         Booking booking = bookingRepository.findById(bookingId)
@@ -86,9 +98,20 @@ public class BookingService {
         }
 
         Booking confirmed;
+
         try {
             booking.setStatus(BookingStatus.CONFIRMED);
             confirmed = bookingRepository.save(booking);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            log.warn("Booking {} was changed while payment was in progress, re-confirming", bookingId);
+            try {
+                confirmed = confirmAfterConflict(bookingId);
+            } catch (RuntimeException inner) {
+                log.error("Payment {} succeeded but booking {} could not be re-confirmed (refund may be needed)",
+                        payment.getPaymentId(), bookingId, inner);
+                throw new ResponseStatusException(HttpStatus.ACCEPTED,
+                        "Payment received, booking confirmation is in progress");
+            }
         } catch (RuntimeException e) {
             // Money is taken: do NOT release the seat lock.
             log.error("Payment {} succeeded but booking {} could not be confirmed",

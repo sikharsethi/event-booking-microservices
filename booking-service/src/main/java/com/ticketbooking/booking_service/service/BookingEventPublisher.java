@@ -17,13 +17,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BookingEventPublisher {
 
+
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final JsonMapper jsonMapper;
 
-    public void publishConfirmed(Booking booking) {
+    public void publishConfirmed (Booking booking) {
         try {
             BookingConfirmedEvent event = new BookingConfirmedEvent(
-                    UUID.randomUUID().toString(),
+                    "booking-confirmed-" + booking.getId(),
                     booking.getId(),
                     booking.getUserId(),
                     booking.getEventId(),
