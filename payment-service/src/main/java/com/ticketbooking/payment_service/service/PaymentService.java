@@ -21,6 +21,10 @@ public class PaymentService {
     @Value("${payment.mock.force-failure:false}")
     private boolean forceFailure;
 
+    public Optional<PaymentResponseDto> findByBookingId(Long bookingId) {
+        return paymentRepository.findByBookingId(bookingId).map(this::toDto);
+    }
+
     public PaymentResponseDto pay(PaymentRequestDto request) {
         Optional<Payment> existing = paymentRepository.findByBookingId(request.getBookingId());
 

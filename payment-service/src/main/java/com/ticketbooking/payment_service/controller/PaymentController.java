@@ -18,4 +18,11 @@ public class PaymentController {
     public ResponseEntity<PaymentResponseDto> pay(@RequestBody PaymentRequestDto request) {
         return ResponseEntity.ok(paymentService.pay(request));
     }
+
+    @GetMapping("/booking/{bookingId}")
+    public ResponseEntity<PaymentResponseDto> getByBooking(@PathVariable Long bookingId) {
+        return paymentService.findByBookingId(bookingId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
 }
